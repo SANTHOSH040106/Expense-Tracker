@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if alert %}
+    <div class="alert">{{ alert }}</div>
+{% endif %}
+
+<div class="summary">
+    <div class="card">Total Spent: ₹{{ "%.2f"|format(total_spent) }}</div>
+    <div class="card">This Month: ₹{{ "%.2f"|format(month_total) }}</div>
+    <div class="card">Budget: ₹{{ "%.2f"|format(budget) }}</div>
+</div>
+
+<form method="POST" action="{{ url_for('set_budget') }}">
+    <input type="number" name="budget" placeholder="Set monthly budget" step="0.01" required>
+    <button type="submit">Set Budget</button>
+</form>
+
+<h3>Add Expense</h3>
+<form method="POST" action="{{ url_for('add_expense') }}">
+    <input type="text" name="title" placeholder="Title" required>
+    <input type="number" name="amount" placeholder="Amount" step="0.01" required>
+    <select name="category">
+        <option>Food</option>
+        <option>Travel</option>
+        <option>Shopping</option>
+        <option>Bills</option>
+        <option>Other</option>
+    </select>
+    <button type="submit">Add</button>
+</form>
+
+<canvas id="categoryChart" width="400" height="200"></canvas>
+
+<h3>Expenses</h3>
+<table>
+    <tr><th>Title</th><th>Amount</th><th>Category</th><th>Date</th><th></th></tr>
+    {% for e in expenses %}
+    <tr>
+        <td>{{ e.title }}</td>
+        <td>₹{{ "%.2f"|format(e.amount) }}</td>
+        <td>{{ e.category }}</td>
+        <td>{{ e.date.strftime('%d-%m-%Y') }}</td>
+        <td><a href="{{ url_for('delete_expense', id=e.id) }}">🗑</a></td>
+    </tr>
+    {% endfor %}
+</table>
+
+<script>
+fetch('/api/category-data')
+  .then(res => res.json())
+  .then(data => {
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'pie',
+        data: {
+            labels: Object.keys(data),
+            datasets: [{ data: Object.values(data),
+                backgroundColor: ['#ff6384','#36a2eb','#ffce56','#4bc0c0','#9966ff'] }]
+        }
+    });
+  });
+</script>
+{% endblock %}
